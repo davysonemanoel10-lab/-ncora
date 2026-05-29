@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Aluno — NeuroLink</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="app.js"></script>
+    <script src="lgpd.js"></script>
+    <script>
+        const currentSession = NeuroLink.requireAuth(['Aluno', 'Admin']);
+    </script>
+</head>
+<body style="background: #f1f5f9;">
+    <!-- SIDEBAR / NAV -->
+    <nav class="navbar" style="position: sticky; border-bottom: 1px solid var(--border);">
+        <div class="logo">NeuroLink</div>
+        <div style="display: flex; gap: 1.5rem; align-items: center;">
+            <a href="notificacoes.html" style="text-decoration: none; font-size: 1.2rem;">🔔</a>
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <div id="user-avatar" style="width: 40px; height: 40px; background: var(--primary); border-radius: 50%; color: white; display: flex; align-items: center; justify-content: center; font-weight: 700;">U</div>
+                <span id="user-name-nav" style="font-weight: 600; color: var(--text-main);">Usuário</span>
+            </div>
+            <button onclick="NeuroLink.logout()" class="btn btn-outline" style="padding: 0.5rem 1rem; font-size: 0.8rem;">Sair</button>
+        </div>
+    </nav>
+
+    <main class="section" style="padding-top: 40px;">
+        <div class="animate" style="margin-bottom: 3rem; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 20px;">
+            <div>
+                <h1>Olá, <span id="user-name-welcome">Usuário</span>! 👋</h1>
+                <p style="color: var(--text-muted);">Aqui está o resumo da sua jornada emocional.</p>
+            </div>
+            <div class="card" style="padding: 1rem 1.5rem; margin-bottom: 0; min-width: 300px;">
+                <span style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 0.5rem; font-weight: 600;">Como você está se sentindo agora?</span>
+                <div class="mood-container">
+                    <button class="mood-btn" onclick="setMood('😊', this)" title="Feliz">😊</button>
+                    <button class="mood-btn" onclick="setMood('😐', this)" title="Neutro">😐</button>
+                    <button class="mood-btn" onclick="setMood('😔', this)" title="Triste">😔</button>
+                    <button class="mood-btn" onclick="setMood('😠', this)" title="Irritado">😠</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- DASHBOARD CARDS -->
+        <div id="student-stats" class="grid" style="margin-bottom: 3rem;">
+            <!-- Estado Vazio: Sem Consulta -->
+            <div class="card" style="border-left: 6px solid var(--border); background: white; text-align: center; display: flex; flex-direction: column; justify-content: center; min-height: 200px;">
+                <span style="font-size: 2rem; margin-bottom: 0.5rem;">🗓️</span>
+                <h3 style="font-size: 1.1rem; color: var(--text-muted);">Nenhuma consulta agendada</h3>
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 5px;">Seus horários aparecerão aqui após o agendamento.</p>
+            </div>
+
+            <!-- Psicólogo (Padrão) -->
+            <div class="card" style="border-left: 6px solid var(--accent); opacity: 0.6;">
+                <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">Psicólogo Designado</span>
+                <p style="margin-top: 1rem;">Aguardando seu primeiro contato para designação.</p>
+            </div>
+
+            <!-- Estatísticas Zeradas -->
+            <div class="card" style="border-left: 6px solid var(--secondary);">
+                <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">Atendimentos Realizados</span>
+                <div style="font-size: 3rem; font-weight: 800; margin: 0.5rem 0; color: #cbd5e1;">00</div>
+                <p>Nenhuma sessão realizada ainda.</p>
+            </div>
+        </div>
+
+        <!-- AÇÕES RÁPIDAS -->
+        <div class="animate">
+            <h2 style="margin-bottom: 1.5rem;">O que deseja fazer?</h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem;">
+                <a href="agendamento.html" class="btn btn-primary" style="height: 120px; flex-direction: column; gap: 10px;">
+                    <span style="font-size: 1.5rem;">📅</span>
+                    Novo Agendamento
+                </a>
+                <a href="#" onclick="reagendarConsulta()" class="btn btn-outline" style="height: 120px; flex-direction: column; gap: 10px; background: white;">
+                    <span style="font-size: 1.5rem;">🔄</span>
+                    Reagendar
+                </a>
+                <a href="#" onclick="cancelarConsulta()" class="btn btn-outline" style="height: 120px; flex-direction: column; gap: 10px; background: white; color: #ef4444; border-color: #fecaca;">
+                    <span style="font-size: 1.5rem;">❌</span>
+                    Cancelar Consulta
+                </a>
+                <a href="chat.html?role=aluno" class="btn btn-outline" style="height: 120px; flex-direction: column; gap: 10px; background: white; position: relative;">
+                    <span style="font-size: 1.5rem;">💬</span>
+                    Chat Seguro
+                    <div id="chat-badge" class="notification-badge" style="display: none;">1</div>
+                </a>
+                <a href="recursos.html" class="btn btn-outline" style="height: 120px; flex-direction: column; gap: 10px; background: white;">
+                    <span style="font-size: 1.5rem;">🧘</span>
+                    Recursos de Apoio
+                </a>
+                <button onclick="excluirMeusDados()" class="btn btn-outline" style="height: 120px; flex-direction: column; gap: 10px; background: white; color: var(--text-muted); border: 1px dashed var(--border); width: 100%;">
+                    <span style="font-size: 1.5rem;">🔒</span>
+                    Meus Dados (LGPD)
+                </button>
+            </div>
+        </div>
+
+        <!-- AVISOS ESCOLARES -->
+        <div class="card animate" style="margin-top: 3rem; background: #fff5f5; border-color: #feb2b2;">
+            <div style="display: flex; gap: 15px;">
+                <span style="font-size: 1.5rem;">🚨</span>
+                <div>
+                    <h3 style="font-size: 1.1rem; color: #c53030;">Aviso Urgente</h3>
+                    <p style="color: var(--text-main);">Se precisar de ajuda agora, clique no botão de emergência abaixo ou no painel de recursos.</p>
+                    <a href="emergencia.html" class="btn btn-primary" style="background: #c53030; padding: 0.5rem 1rem; margin-top: 10px; font-size: 0.8rem;">Preciso de ajuda agora</a>
+                </div>
+            </div>
+        </div>
+    </main>
+    <script>
+        function cancelarConsulta() {
+            const session = NeuroLink.currentSession();
+            const userName = session ? session.name : '';
+            const appointments = NeuroLink.activeAppointments();
+            const myAppointments = appointments.filter(apt => apt.studentName === userName);
+            
+            if (myAppointments.length === 0) {
+                alert("Você não possui nenhuma consulta ativa para cancelar.");
+                return;
+            }
+            
+            if (confirm("Você tem certeza que deseja cancelar sua próxima consulta?")) {
+                const latestApt = myAppointments[myAppointments.length - 1];
+                NeuroLink.cancelAppointment(latestApt.id);
+                localStorage.removeItem('neurolink_agendamento');
+                alert("Sua consulta foi cancelada com sucesso.");
+                window.location.reload();
+            }
+        }
+
+        function reagendarConsulta() {
+            const session = NeuroLink.currentSession();
+            const userName = session ? session.name : '';
+            const appointments = NeuroLink.activeAppointments();
+            const myAppointments = appointments.filter(apt => apt.studentName === userName);
+            
+            if (myAppointments.length === 0) {
+                alert("Você não possui nenhuma consulta ativa para reagendar. Redirecionando para novo agendamento.");
+            }
+            window.location.href = 'agendamento.html';
+        }
+
+        function excluirMeusDados() {
+            if(confirm("ATENÇÃO (Direito LGPD): Você tem certeza que deseja excluir TODOS os seus dados do NeuroLink? Esta ação apagará seu histórico de humor, mensagens e agendamentos permanentemente.")) {
+                alert("Seus dados foram excluídos com sucesso, conforme as diretrizes da LGPD.");
+                NeuroLink.deleteMyLocalData();
+            }
+        }
+
+        function setMood(emoji, btn) {
+            document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            
+            const moodData = { emoji, time: new Date().toISOString() };
+            localStorage.setItem('neurolink_mood', JSON.stringify(moodData));
+            alert('Humor registrado! Isso ajudará sua psicóloga no próximo atendimento. ✨');
+        }
+
+        window.onload = () => {
+            const session = NeuroLink.currentSession();
+            const userName = session ? session.name : 'Usuário';
+            document.getElementById('user-name-nav').innerText = userName;
+            document.getElementById('user-name-welcome').innerText = userName;
+            document.getElementById('user-avatar').innerText = userName.charAt(0).toUpperCase();
+
+            // Checar mensagens novas (simulado)
+            const unread = NeuroLink.unreadCountFor(userName);
+            if (unread > 0) {
+                document.getElementById('chat-badge').style.display = 'flex';
+                document.getElementById('chat-badge').innerText = unread;
+            }
+
+            const appointments = NeuroLink.activeAppointments();
+            const myAppointments = appointments.filter(apt => apt.studentName === userName);
+            
+            if (myAppointments.length > 0) {
+                const data = myAppointments[myAppointments.length - 1]; // pega o mais recente
+                const stats = document.getElementById('student-stats');
+                stats.innerHTML = `
+                    <div class="card animate" style="border-left: 6px solid var(--primary);">
+                        <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">Próxima Consulta</span>
+                        <h2 style="margin: 1rem 0; color: var(--primary);">${data.data} às ${data.hora}</h2>
+                        <p>Modalidade: <strong>${data.modalidade}</strong></p>
+                        <p>Protocolo: <strong>${data.protocolo}</strong></p>
+                    </div>
+                    <div class="card animate" style="border-left: 6px solid var(--accent); animation-delay: 0.1s;">
+                        <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">Psicólogo Responsável</span>
+                        <div style="display: flex; align-items: center; gap: 15px; margin: 1rem 0;">
+                            <div style="width: 50px; height: 50px; border-radius: 50%; background: var(--primary-light); color: var(--primary); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.2rem;">
+                                ${data.psicologo.charAt(5)}
+                            </div>
+                            <div>
+                                <h3 style="font-size: 1.1rem; margin: 0;">${data.psicologo}</h3>
+                                <span style="font-size: 0.85rem; color: var(--text-muted);">Psicologia Escolar</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card animate" style="border-left: 6px solid var(--secondary); animation-delay: 0.2s;">
+                        <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">Atendimentos Realizados</span>
+                        <div style="font-size: 3rem; font-weight: 800; margin: 0.5rem 0; color: var(--secondary);">01</div>
+                        <p>Sua jornada começou!</p>
+                    </div>
+                `;
+            }
+        };
+    </script>
+    <a href="index.html" class="floating-home" title="Voltar ao Início">🏠</a>
+</body>
+</html>

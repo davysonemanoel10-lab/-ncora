@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat Seguro — NeuroLink</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="app.js"></script>
+    <script src="lgpd.js"></script>
+    <script>
+        const currentSession = NeuroLink.requireAuth(['Aluno', 'Psicólogo', 'Admin']);
+    </script>
+    <style>
+        .chat-container {
+            height: calc(100vh - 120px);
+            display: flex;
+            flex-direction: column;
+            background: white;
+            border-radius: 24px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+            max-width: 900px;
+            margin: 0 auto;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.05);
+        }
+        .chat-header {
+            padding: 1.2rem 1.5rem;
+            background: white;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .chat-messages {
+            flex: 1;
+            padding: 1.5rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+            background: #fdfcfb; /* Smooth NeuroLink theme color */
+        }
+        
+        /* Custom scrollbar for chat */
+        .chat-messages::-webkit-scrollbar {
+            width: 6px;
+        }
+        .chat-messages::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .chat-messages::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        .message {
+            max-width: 75%;
+            padding: 12px 18px;
+            border-radius: 20px;
+            font-size: 0.95rem;
+            position: relative;
+            line-height: 1.4;
+            animation: msgFadeIn 0.3s ease;
+        }
+        @keyframes msgFadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.sent {
+            align-self: flex-end;
+            background: var(--primary);
+            color: white;
+            border-bottom-right-radius: 4px;
+            box-shadow: 0 4px 10px var(--primary-glow);
+        }
+        .message.received {
+            align-self: flex-start;
+            background: white;
+            color: var(--text-main);
+            border: 1px solid var(--border);
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.02);
+        }
+        .message-time {
+            font-size: 0.7rem;
+            opacity: 0.7;
+            margin-top: 5px;
+            text-align: right;
+        }
+        .message.received .message-time {
+            color: var(--text-muted);
+        }
+
+        /* Image attachment preview */
+        .chat-img-thumbnail {
+            max-width: 100%;
+            max-height: 240px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: transform 0.2s, filter 0.2s;
+            display: block;
+        }
+        .chat-img-thumbnail:hover {
+            transform: scale(1.01);
+            filter: brightness(0.95);
+        }
+
+        /* Custom document attachment card */
+        .document-attachment-card {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(255, 255, 255, 0.15);
+            padding: 10px 14px;
+            border-radius: 16px;
+            min-width: 220px;
+            max-width: 320px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+        .message.received .document-attachment-card {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            color: var(--text-main);
+        }
+        .doc-icon {
+            font-size: 1.8rem;
+            flex-shrink: 0;
+        }
+        .doc-details {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-width: 0;
+        }
+        .doc-name {
+            font-size: 0.85rem;
+            font-weight: 600;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .doc-size {
+            font-size: 0.7rem;
+            opacity: 0.8;
+        }
+        .doc-download-btn {
+            text-decoration: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 8px;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .message.sent .doc-download-btn {
+            color: white;
+        }
+        .message.sent .doc-download-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        .message.received .doc-download-btn {
+            color: var(--primary);
+        }
+        .message.received .doc-download-btn:hover {
+            background: var(--primary-light);
+        }
+
+        /* Custom Audio Player */
+        .custom-audio-player {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(255, 255, 255, 0.15);
+            padding: 10px 14px;
+            border-radius: 16px;
+            min-width: 250px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+        .message.received .custom-audio-player {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            color: var(--text-main);
+        }
+        .audio-control-btn {
+            background: white;
+            color: var(--primary);
+            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: 0.2s;
+            flex-shrink: 0;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .message.received .audio-control-btn {
+            background: var(--primary);
+            color: white;
+        }
+        .audio-control-btn:hover {
+            transform: scale(1.05);
+        }
+        .audio-waveform-container {
+            flex: 1;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 3px;
+            position: relative;
+            cursor: pointer;
+        }
+        .message.received .audio-waveform-container {
+            background: #cbd5e1;
+        }
+        .audio-progress-bar {
+            height: 100%;
+            width: 0%;
+            background: white;
+            border-radius: 3px;
+            position: absolute;
+            left: 0;
+            top: 0;
+        }
+        .message.received .audio-progress-bar {
+            background: var(--primary);
+        }
+        .audio-time-info {
+            font-size: 0.75rem;
+            font-family: monospace;
+            opacity: 0.9;
+            flex-shrink: 0;
+        }
+
+        /* Input Area and Drawers */
+        .chat-input-area {
+            padding: 1.2rem 1.5rem;
+            background: white;
+            border-top: 1px solid var(--border);
+            position: relative;
+        }
+        .input-field {
+            flex: 1;
+            padding: 12px 20px;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            background: #f8fafc;
+            outline: none;
+            transition: 0.3s;
+            font-size: 0.95rem;
+        }
+        .input-field:focus {
+            border-color: var(--primary);
+            background: white;
+            box-shadow: 0 0 0 3px var(--primary-glow);
+        }
+        .icon-btn {
+            background: none;
+            border: none;
+            font-size: 1.3rem;
+            cursor: pointer;
+            color: var(--text-muted);
+            padding: 8px;
+            border-radius: 12px;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .icon-btn:hover {
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+
+        /* Header action buttons */
+        .header-action-btn {
+            background: #f1f5f9;
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 6px 12px;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .header-action-btn:hover {
+            background: var(--primary-light);
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+        .header-action-btn.delete:hover {
+            background: #fee2e2;
+            color: #ef4444;
+            border-color: #fecaca;
+        }
+
+        /* Drawer popups */
+        .drawer-container {
+            position: relative;
+            display: inline-flex;
+        }
+        .drawer-menu {
+            display: none;
+            position: absolute;
+            bottom: 55px;
+            left: 0;
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            padding: 12px;
+            z-index: 100;
+            width: 240px;
+            animation: drawerOpen 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .drawer-menu.right-align {
+            left: auto;
+            right: 0;
+        }
+        .drawer-menu.show {
+            display: block;
+        }
+        @keyframes drawerOpen {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .emoji-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+        }
+        .emoji-item {
+            font-size: 1.5rem;
+            padding: 6px;
+            border-radius: 12px;
+            cursor: pointer;
+            text-align: center;
+            transition: 0.15s;
+            user-select: none;
+        }
+        .emoji-item:hover {
+            background: var(--primary-light);
+            transform: scale(1.15);
+        }
+
+        .templates-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 280px;
+            overflow-y: auto;
+        }
+        .template-item {
+            padding: 8px 12px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: #f8fafc;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: 0.2s;
+            text-align: left;
+            color: var(--text-main);
+            width: 100%;
+        }
+        .template-item:hover {
+            background: var(--primary-light);
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+        .template-item strong {
+            display: block;
+            font-size: 0.85rem;
+            margin-bottom: 2px;
+            color: inherit;
+        }
+
+        /* Recording Bar (Click to Record) */
+        .recording-bar {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            background: #fee2e2;
+            border: 1px solid #fecaca;
+            border-radius: 18px;
+            padding: 8px 16px;
+            animation: rFadeIn 0.3s ease;
+        }
+        .recording-bar.show {
+            display: flex;
+        }
+        @keyframes rFadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .recording-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            color: #ef4444;
+            font-size: 0.9rem;
+        }
+        .pulse-dot {
+            width: 10px;
+            height: 10px;
+            background: #ef4444;
+            border-radius: 50%;
+            animation: pulse 1s infinite alternate;
+            display: inline-block;
+        }
+        @keyframes pulse {
+            from { transform: scale(0.85); opacity: 0.5; }
+            to { transform: scale(1.15); opacity: 1; }
+        }
+        .audio-wave {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            height: 18px;
+        }
+        .wave-bar {
+            width: 3px;
+            height: 6px;
+            background: #ef4444;
+            border-radius: 2px;
+            animation: bounce 0.8s ease-in-out infinite alternate;
+        }
+        .wave-bar:nth-child(2) { height: 12px; animation-delay: 0.15s; }
+        .wave-bar:nth-child(3) { height: 16px; animation-delay: 0.3s; }
+        .wave-bar:nth-child(4) { height: 10px; animation-delay: 0.45s; }
+        .wave-bar:nth-child(5) { height: 5px; animation-delay: 0.6s; }
+
+        @keyframes bounce {
+            from { transform: scaleY(0.4); }
+            to { transform: scaleY(1.2); }
+        }
+
+        /* Lightbox Image Preview Modal */
+        .lightbox-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(15, 23, 42, 0.9);
+            z-index: 99999;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .lightbox-modal.show {
+            display: flex;
+            opacity: 1;
+        }
+        .lightbox-content {
+            max-width: 90%;
+            max-height: 85%;
+            border-radius: 12px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+        .lightbox-modal.show .lightbox-content {
+            transform: scale(1);
+        }
+        .lightbox-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: white;
+            font-size: 1.8rem;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.2s;
+        }
+        .lightbox-close:hover {
+            background: rgba(255, 255, 255, 0.25);
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body style="background: #f8fafc;">
+    <nav class="navbar" style="background: white; border-bottom: 1px solid var(--border);">
+        <div style="display: flex; align-items: center; gap: 15px;">
+            <a href="dashboard-aluno.html" id="back-link" style="text-decoration: none; font-size: 1.2rem;">⬅️</a>
+            <div class="logo">NeuroLink <span style="font-size: 0.8rem; color: var(--secondary);">Chat Seguro</span></div>
+        </div>
+        <div class="status-badge status-online">Conexão Segura</div>
+    </nav>
+
+    <main class="section" style="padding-top: 20px;">
+        <div class="chat-container animate">
+            <div class="chat-header">
+                <div style="display: flex; align-items: center; gap: 15px;">
+                    <div id="target-avatar" style="width: 45px; height: 45px; border-radius: 14px; background: var(--primary-light); color: var(--primary); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.2rem; border: 1px solid rgba(2, 132, 199, 0.1);">P</div>
+                    <div>
+                        <h4 id="target-name" style="margin:0; color: var(--text-main);">Psicóloga Responsável</h4>
+                        <span style="font-size: 0.75rem; color: #16a34a; font-weight: 600; display: flex; align-items: center; gap: 4px;">
+                            <span style="width:6px; height:6px; background:#16a34a; border-radius:50%; display:inline-block;"></span> Ativo agora
+                        </span>
+                    </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <button class="header-action-btn" onclick="exportChat()" title="Exportar Conversa">📥 Exportar</button>
+                    <button class="header-action-btn delete" onclick="confirmClearChat()" title="Limpar Conversa">🗑️ Limpar</button>
+                </div>
+            </div>
+
+            <div class="chat-messages" id="chat-box"></div>
+
+            <div class="chat-input-area">
+                <!-- Default input layout -->
+                <div id="input-row-default" style="display: flex; gap: 12px; align-items: center; width: 100%;">
+                    <input type="file" id="file-input" hidden accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt" onchange="handleFileUpload(event)">
+                    <button class="icon-btn" onclick="document.getElementById('file-input').click()" title="Anexar Imagem ou Documento">📎</button>
+                    
+                    <div class="drawer-container">
+                        <button class="icon-btn" onclick="toggleEmojiDrawer(event)" title="Emojis Rápidos">😀</button>
+                        <div class="drawer-menu" id="emoji-drawer">
+                            <div class="emoji-grid">
+                                <span class="emoji-item" onclick="insertEmoji('😊')">😊</span>
+                                <span class="emoji-item" onclick="insertEmoji('😔')">😔</span>
+                                <span class="emoji-item" onclick="insertEmoji('😐')">😐</span>
+                                <span class="emoji-item" onclick="insertEmoji('😠')">😠</span>
+                                <span class="emoji-item" onclick="insertEmoji('👍')">👍</span>
+                                <span class="emoji-item" onclick="insertEmoji('❤️')">❤️</span>
+                                <span class="emoji-item" onclick="insertEmoji('🌿')">🌿</span>
+                                <span class="emoji-item" onclick="insertEmoji('🛡️')">🛡️</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <input type="text" id="message-input" class="input-field" placeholder="Escreva uma mensagem..." autocomplete="off">
+                    
+                    <div class="drawer-container" id="templates-btn-container" style="display: none;">
+                        <button class="icon-btn" onclick="toggleTemplatesDrawer(event)" title="Modelos Clínicos">📋</button>
+                        <div class="drawer-menu right-align" id="templates-drawer" style="width: 280px;">
+                            <div class="templates-list">
+                                <button class="template-item" onclick="insertTemplate('🩺 Acolhimento Inicial', 'Olá! Como você está se sentindo hoje? Lembre-se de que este é um espaço seguro e sigiloso.')">
+                                    <strong>🩺 Acolhimento</strong>
+                                    "Olá! Como você está se sentindo hoje?..."
+                                </button>
+                                <button class="template-item" onclick="insertTemplate('🌿 Respiração Guiada', 'Quando se sentir ansioso, tente a respiração 4-7-8: inspire por 4s, segure por 7s e solte por 8s.')">
+                                    <strong>🌿 Respiração</strong>
+                                    "Quando se sentir ansioso, tente a..."
+                                </button>
+                                <button class="template-item" onclick="insertTemplate('📅 Consulta Semanal', 'Gostaria de agendar nosso próximo acompanhamento semanal no painel?')">
+                                    <strong>📅 Consulta</strong>
+                                    "Gostaria de agendar nosso próximo..."
+                                </button>
+                                <button class="template-item" onclick="insertTemplate('🛡️ Segurança LGPD', 'Conforme a LGPD, você tem controle total sobre seus dados. Posso ajudar a gerenciar seu histórico?')">
+                                    <strong>🛡️ Segurança LGPD</strong>
+                                    "Conforme a LGPD, você tem..."
+                                </button>
+                                <button class="template-item" onclick="insertTemplate('🆘 Apoio de Crise', 'Se precisar de suporte imediato fora do horário comercial, você também pode ligar para o CVV no 188.')">
+                                    <strong>🆘 Apoio de Crise</strong>
+                                    "Se precisar de suporte imediato fora..."
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button id="mic-btn" class="icon-btn" onclick="toggleRecording()" title="Gravar Áudio">🎤</button>
+                    <button onclick="sendMessage()" class="btn btn-primary" style="padding: 0.8rem 1.5rem; border-radius: 14px;">Enviar</button>
+                </div>
+
+                <!-- Click to record UI -->
+                <div class="recording-bar" id="recording-bar">
+                    <div class="recording-status">
+                        <span class="pulse-dot"></span>
+                        <span>Gravando: <span id="record-timer">00:00</span></span>
+                    </div>
+                    
+                    <div class="audio-wave">
+                        <div class="wave-bar"></div>
+                        <div class="wave-bar"></div>
+                        <div class="wave-bar"></div>
+                        <div class="wave-bar"></div>
+                        <div class="wave-bar"></div>
+                    </div>
+                    
+                    <div style="display: flex; gap: 8px;">
+                        <button onclick="cancelAudioRecording()" class="btn btn-outline" style="color: #ef4444; border-color: #fecaca; padding: 0.4rem 0.8rem; font-size: 0.8rem; height: 35px; border-radius: 8px;" title="Descartar Áudio">❌ Cancelar</button>
+                        <button onclick="sendAudioRecording()" class="btn btn-primary" style="background: #10b981; padding: 0.4rem 0.8rem; font-size: 0.8rem; height: 35px; border-radius: 8px;" title="Enviar Gravação">✔️ Enviar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Lightbox Image Modal -->
+    <div id="lightbox-modal" class="lightbox-modal" onclick="closeLightbox()">
+        <button class="lightbox-close" onclick="closeLightbox()">&times;</button>
+        <img id="lightbox-img" class="lightbox-content" src="" onclick="event.stopPropagation()" alt="Imagem ampliada">
+    </div>
+
+    <script>
+        const chatBox = document.getElementById('chat-box');
+        const messageInput = document.getElementById('message-input');
+        const session = NeuroLink.currentSession();
+        const currentUser = session ? session.name : 'Usuário';
+        
+        // Parse Role and target settings
+        const urlParams = new URLSearchParams(window.location.search);
+        const userRole = urlParams.get('role') || ''; // 'psico' or 'aluno'
+        const targetStudent = urlParams.get('student') || ''; // if psico
+
+        let targetName = 'Psicóloga Responsável';
+        let targetAvatarChar = 'P';
+
+        if (userRole === 'psico') {
+            document.getElementById('back-link').href = 'painel-psicologo.html';
+            document.getElementById('templates-btn-container').style.display = 'block';
+            if (targetStudent) {
+                targetName = decodeURIComponent(targetStudent);
+            } else {
+                const appointments = NeuroLink.activeAppointments();
+                if (appointments.length > 0) {
+                    targetName = appointments[appointments.length - 1].studentName || 'Paciente';
+                } else {
+                    targetName = 'Paciente';
+                }
+            }
+            targetAvatarChar = targetName.charAt(0).toUpperCase();
+        } else {
+            document.getElementById('back-link').href = 'dashboard-aluno.html';
+            const appointments = NeuroLink.activeAppointments();
+            const myAppointments = appointments.filter(apt => apt.studentName === currentUser);
+            if (myAppointments.length > 0) {
+                targetName = myAppointments[myAppointments.length - 1].psicologo || 'Dra. Amanda Silva';
+            } else {
+                targetName = 'Dra. Amanda Silva';
+            }
+            if (targetName.startsWith('Dra.') || targetName.startsWith('Dr.')) {
+                targetAvatarChar = targetName.replace(/Dr[a]?\.\s*/, '').charAt(0).toUpperCase();
+            } else {
+                targetAvatarChar = targetName.charAt(0).toUpperCase();
+            }
+        }
+
+        document.getElementById('target-name').innerText = targetName;
+        document.getElementById('target-avatar').innerText = targetAvatarChar;
+        const conversationStorageKey = NeuroLink.conversationKey(currentUser, targetName);
+
+        // Custom local Synth sound for new message alert
+        function playNotificationSound() {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(587.33, audioCtx.currentTime); // D5
+                gainNode.gain.setValueAtTime(0.06, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+                oscillator.start();
+                oscillator.stop(audioCtx.currentTime + 0.15);
+            } catch (e) {
+                console.log("AudioContext blocked or unsupported", e);
+            }
+        }
+
+        // Drawers Logic
+        function toggleEmojiDrawer(event) {
+            event.stopPropagation();
+            document.getElementById('templates-drawer').classList.remove('show');
+            document.getElementById('emoji-drawer').classList.toggle('show');
+        }
+
+        function toggleTemplatesDrawer(event) {
+            event.stopPropagation();
+            document.getElementById('emoji-drawer').classList.remove('show');
+            document.getElementById('templates-drawer').classList.toggle('show');
+        }
+
+        function insertEmoji(emoji) {
+            messageInput.value += emoji;
+            messageInput.focus();
+            document.getElementById('emoji-drawer').classList.remove('show');
+        }
+
+        function insertTemplate(title, text) {
+            messageInput.value = text;
+            messageInput.focus();
+            document.getElementById('templates-drawer').classList.remove('show');
+        }
+
+        // Close drawers when clicking outside
+        window.addEventListener('click', function(e) {
+            const emojiDrawer = document.getElementById('emoji-drawer');
+            const templatesDrawer = document.getElementById('templates-drawer');
+            if (emojiDrawer && emojiDrawer.classList.contains('show') && !e.target.closest('.drawer-container')) {
+                emojiDrawer.classList.remove('show');
+            }
+            if (templatesDrawer && templatesDrawer.classList.contains('show') && !e.target.closest('.drawer-container')) {
+                templatesDrawer.classList.remove('show');
+            }
+        });
+
+        // Lightbox Functions
+        function openLightbox(src) {
+            const modal = document.getElementById('lightbox-modal');
+            const img = document.getElementById('lightbox-img');
+            img.src = src;
+            modal.classList.add('show');
+        }
+
+        function closeLightbox() {
+            const modal = document.getElementById('lightbox-modal');
+            modal.classList.remove('show');
+        }
+
+        // Load & Sync messages
+        let lastMessageCount = -1;
+
+        function escapeHTML(str) {
+            return str.replace(/[&<>'"]/g, 
+                tag => ({
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    "'": '&#39;',
+                    '"': '&quot;'
+                }[tag] || tag)
+            );
+        }
+
+        function getFileIcon(filename) {
+            const ext = filename.split('.').pop().toLowerCase();
+            if (ext === 'pdf') return '📕';
+            if (['doc', 'docx'].includes(ext)) return '📘';
+            if (['xls', 'xlsx'].includes(ext)) return '📗';
+            if (ext === 'txt') return '📄';
+            return '📎';
+        }
+
+        function loadMessages() {
+            const messages = NeuroLink.getMessages(conversationStorageKey);
+            
+            if (lastMessageCount !== -1 && messages.length > lastMessageCount) {
+                const lastMsg = messages[messages.length - 1];
+                if (lastMsg.sender !== currentUser) {
+                    playNotificationSound();
+                }
+            }
+            
+            if (messages.length === lastMessageCount) {
+                return;
+            }
+            
+            const wasAtBottom = chatBox.scrollHeight - chatBox.scrollTop - chatBox.clientHeight < 120;
+            chatBox.innerHTML = '';
+            
+            messages.forEach((msg, idx) => {
+                const isSent = msg.sender === currentUser;
+                const div = document.createElement('div');
+                div.className = `message ${isSent ? 'sent' : 'received'}`;
+                
+                let content = '';
+                if (msg.type === 'text') {
+                    content = `<div>${escapeHTML(msg.content)}</div>`;
+                } else if (msg.type === 'foto') {
+                    content = `<img src="${msg.content}" class="chat-img-thumbnail" onclick="openLightbox('${msg.content}')" alt="Imagem enviada">`;
+                } else if (msg.type === 'documento') {
+                    const fileIcon = getFileIcon(msg.filename);
+                    content = `
+                        <div class="document-attachment-card">
+                            <div class="doc-icon">${fileIcon}</div>
+                            <div class="doc-details">
+                                <span class="doc-name" title="${escapeHTML(msg.filename)}">${escapeHTML(msg.filename)}</span>
+                                <span class="doc-size">${msg.filesize}</span>
+                            </div>
+                            <a href="${msg.content}" download="${escapeHTML(msg.filename)}" class="doc-download-btn" title="Baixar arquivo">📥</a>
+                        </div>
+                    `;
+                } else if (msg.type === 'audio') {
+                    const msgId = `audio-${idx}`;
+                    content = `
+                        <div class="custom-audio-player" id="player-${msgId}">
+                            <button class="audio-control-btn" onclick="handlePlayPause('${msgId}')">
+                                <span class="play-icon">▶️</span>
+                                <span class="pause-icon" style="display:none;">⏸️</span>
+                            </button>
+                            <div class="audio-waveform-container" onclick="handleSeek(event, '${msgId}')">
+                                <div class="audio-progress-bar" id="progress-${msgId}"></div>
+                            </div>
+                            <div class="audio-time-info">
+                                <span id="current-${msgId}">0:00</span>
+                            </div>
+                            <audio id="audio-${msgId}" src="${msg.content}" ontimeupdate="onAudioTimeUpdate('${msgId}')" onended="onAudioEnded('${msgId}')" onloadedmetadata="onAudioMetadataLoaded('${msgId}')"></audio>
+                        </div>
+                    `;
+                }
+                
+                div.innerHTML = `${content}<div class="message-time">${msg.time}</div>`;
+                chatBox.appendChild(div);
+            });
+            
+            lastMessageCount = messages.length;
+            
+            if (wasAtBottom || lastMessageCount === 1) {
+                chatBox.scrollTop = chatBox.scrollHeight;
+            }
+        }
+
+        // Custom Audio Player Control Logic
+        const activeAudios = {};
+
+        function handlePlayPause(msgId) {
+            const audio = document.getElementById(`audio-${msgId}`);
+            const playIcon = document.querySelector(`#player-${msgId} .play-icon`);
+            const pauseIcon = document.querySelector(`#player-${msgId} .pause-icon`);
+            
+            if (!audio) return;
+            
+            if (audio.paused) {
+                // Pause any other playing audios
+                Object.keys(activeAudios).forEach(id => {
+                    if (id !== msgId) {
+                        const otherAudio = document.getElementById(`audio-${id}`);
+                        if (otherAudio && !otherAudio.paused) {
+                            otherAudio.pause();
+                            const pI = document.querySelector(`#player-${id} .play-icon`);
+                            const paI = document.querySelector(`#player-${id} .pause-icon`);
+                            if (pI && paI) {
+                                pI.style.display = 'inline';
+                                paI.style.display = 'none';
+                            }
+                        }
+                    }
+                });
+                
+                audio.play().then(() => {
+                    playIcon.style.display = 'none';
+                    pauseIcon.style.display = 'inline';
+                    activeAudios[msgId] = true;
+                }).catch(err => {
+                    console.error("Audio playback error:", err);
+                });
+            } else {
+                audio.pause();
+                playIcon.style.display = 'inline';
+                pauseIcon.style.display = 'none';
+            }
+        }
+
+        function onAudioTimeUpdate(msgId) {
+            const audio = document.getElementById(`audio-${msgId}`);
+            const progress = document.getElementById(`progress-${msgId}`);
+            const currentTimeEl = document.getElementById(`current-${msgId}`);
+            
+            if (audio && progress && currentTimeEl) {
+                const pct = (audio.currentTime / audio.duration) * 100;
+                progress.style.width = `${pct}%`;
+                
+                const min = Math.floor(audio.currentTime / 60);
+                const sec = Math.floor(audio.currentTime % 60).toString().padStart(2, '0');
+                
+                const dMin = Math.floor(audio.duration / 60) || 0;
+                const dSec = Math.floor(audio.duration % 60).toString().padStart(2, '0') || '00';
+                
+                currentTimeEl.innerText = `${min}:${sec} / ${dMin}:${dSec}`;
+            }
+        }
+
+        function onAudioEnded(msgId) {
+            const playIcon = document.querySelector(`#player-${msgId} .play-icon`);
+            const pauseIcon = document.querySelector(`#player-${msgId} .pause-icon`);
+            const progress = document.getElementById(`progress-${msgId}`);
+            const currentTimeEl = document.getElementById(`current-${msgId}`);
+            
+            if (playIcon && pauseIcon && progress && currentTimeEl) {
+                playIcon.style.display = 'inline';
+                pauseIcon.style.display = 'none';
+                progress.style.width = '0%';
+                currentTimeEl.innerText = '0:00';
+            }
+        }
+
+        function onAudioMetadataLoaded(msgId) {
+            const audio = document.getElementById(`audio-${msgId}`);
+            const currentTimeEl = document.getElementById(`current-${msgId}`);
+            if (audio && currentTimeEl) {
+                const min = Math.floor(audio.duration / 60) || 0;
+                const sec = Math.floor(audio.duration % 60).toString().padStart(2, '0') || '00';
+                currentTimeEl.innerText = `0:00 / ${min}:${sec}`;
+            }
+        }
+
+        function handleSeek(event, msgId) {
+            const audio = document.getElementById(`audio-${msgId}`);
+            const container = event.currentTarget;
+            const rect = container.getBoundingClientRect();
+            const clickX = event.clientX - rect.left;
+            const pct = clickX / rect.width;
+            
+            if (audio && isFinite(audio.duration)) {
+                audio.currentTime = pct * audio.duration;
+            }
+        }
+
+        // Message operations
+        function sendMessage() {
+            const text = messageInput.value.trim();
+            if (!text) return;
+            saveMessage('text', text);
+            messageInput.value = '';
+        }
+
+        function saveMessage(type, content, extra = {}) {
+            NeuroLink.saveMessage(conversationStorageKey, {
+                sender: currentUser,
+                type: type,
+                content: content,
+                time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                ...extra
+            });
+            loadMessages();
+        }
+
+        // File Handler with size validation
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const maxSize = 1.5 * 1024 * 1024; // 1.5 MB limit
+            if (file.size > maxSize) {
+                alert('Este arquivo excede o limite seguro de 1.5MB. Reduza o arquivo ou envie em outra plataforma para evitar falhas locais de cota de armazenamento.');
+                event.target.value = '';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const isImage = file.type.startsWith('image/');
+                const fileType = isImage ? 'foto' : 'documento';
+                saveMessage(fileType, e.target.result, {
+                    filename: file.name,
+                    filesize: formatBytes(file.size)
+                });
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        // Advanced Audio Recorder (Click-to-Record Toggle)
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let recordStream = null;
+        let recordingTimer = null;
+        let recordingSeconds = 0;
+
+        function toggleRecording() {
+            navigator.mediaDevices.getUserMedia({ audio: true })
+                .then(stream => {
+                    recordStream = stream;
+                    mediaRecorder = new MediaRecorder(stream);
+                    audioChunks = [];
+
+                    document.getElementById('input-row-default').style.display = 'none';
+                    document.getElementById('recording-bar').style.display = 'flex';
+
+                    recordingSeconds = 0;
+                    document.getElementById('record-timer').innerText = "00:00";
+                    recordingTimer = setInterval(() => {
+                        recordingSeconds++;
+                        const mins = Math.floor(recordingSeconds / 60).toString().padStart(2, '0');
+                        const secs = (recordingSeconds % 60).toString().padStart(2, '0');
+                        document.getElementById('record-timer').innerText = `${mins}:${secs}`;
+                    }, 1000);
+
+                    mediaRecorder.ondataavailable = (e) => {
+                        if (e.data.size > 0) audioChunks.push(e.data);
+                    };
+
+                    mediaRecorder.onstop = () => {
+                        clearInterval(recordingTimer);
+
+                        if (audioChunks.length > 0) {
+                            const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                            const reader = new FileReader();
+                            reader.onload = (e) => {
+                                saveMessage('audio', e.target.result);
+                            };
+                            reader.readAsDataURL(audioBlob);
+                        }
+
+                        if (recordStream) {
+                            recordStream.getTracks().forEach(track => track.stop());
+                        }
+
+                        document.getElementById('recording-bar').style.display = 'none';
+                        document.getElementById('input-row-default').style.display = 'flex';
+                    };
+
+                    mediaRecorder.start();
+                })
+                .catch(err => {
+                    console.error("Microphone permission/access error:", err);
+                    alert('Não foi possível acessar seu microfone. Por favor, libere as permissões de áudio do seu navegador.');
+                });
+        }
+
+        function cancelAudioRecording() {
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                audioChunks = [];
+                mediaRecorder.onstop = () => {
+                    clearInterval(recordingTimer);
+                    if (recordStream) {
+                        recordStream.getTracks().forEach(track => track.stop());
+                    }
+                    document.getElementById('recording-bar').style.display = 'none';
+                    document.getElementById('input-row-default').style.display = 'flex';
+                };
+                mediaRecorder.stop();
+            }
+        }
+
+        function sendAudioRecording() {
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.stop();
+            }
+        }
+
+        // Export and delete actions
+        function confirmClearChat() {
+            const first = confirm('Deseja realmente limpar toda esta conversa?');
+            if (first) {
+                const second = confirm('Atenção: Esta ação é definitiva e apagará todas as mensagens permanentemente do armazenamento local. Tem certeza?');
+                if (second) {
+                    NeuroLink.clearMessages(conversationStorageKey);
+                    lastMessageCount = -1;
+                    loadMessages();
+                    alert('Conversa limpa com sucesso.');
+                }
+            }
+        }
+
+        function exportChat() {
+            const messages = NeuroLink.getMessages(conversationStorageKey);
+            if (messages.length === 0) {
+                alert("Não há mensagens neste chat para exportar.");
+                return;
+            }
+
+            let text = `==================================================\n`;
+            text += `         HISTÓRICO DO CHAT SEGURO NEUROLINK       \n`;
+            text += `==================================================\n`;
+            text += `Exportado em: ${new Date().toLocaleDateString()} às ${new Date().toLocaleTimeString()}\n`;
+            text += `Usuário Atual: ${currentUser}\n`;
+            text += `Conversando com: ${targetName}\n`;
+            text += `--------------------------------------------------\n\n`;
+
+            messages.forEach(msg => {
+                let content = '';
+                if (msg.type === 'text') content = msg.content;
+                else if (msg.type === 'foto') content = `[Imagem Anexa: ${msg.filename || 'Sem Nome'}]`;
+                else if (msg.type === 'documento') content = `[Documento Anexo: ${msg.filename} (${msg.filesize})]`;
+                else if (msg.type === 'audio') content = `[Mensagem de Áudio]`;
+
+                text += `[${msg.time}] ${msg.sender}: ${content}\n`;
+            });
+
+            text += `\n==================================================\n`;
+            text += `FIM DO REGISTRO DE ATENDIMENTO CRIPTOGRAFADO\n`;
+            text += `NeuroLink - Sistema LGPD Compliant de Acolhimento\n`;
+
+            const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `chat-neurolink-${new Date().toISOString().slice(0, 10)}.txt`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        // Event listener for enter key
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        // 1 second pool sync
+        setInterval(loadMessages, 1000);
+        window.onload = loadMessages;
+    </script>
+    <a href="index.html" class="floating-home" title="Voltar ao Início">🏠</a>
+</body>
+</html>

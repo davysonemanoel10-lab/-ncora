@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Entrar — NeuroLink</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="app.js"></script>
+    <script src="lgpd.js"></script>
+</head>
+<body style="display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 20px;">
+    <div class="bg-mesh"></div>
+    
+    <div class="form-container animate" style="width: 100%; max-width: 450px;">
+        <div style="text-align: center; margin-bottom: 2rem;">
+            <a href="index.html" class="logo" style="text-decoration: none;">NeuroLink</a>
+            <p style="color: var(--text-muted); margin-top: 0.5rem;">Bem-vindo de volta!</p>
+        </div>
+
+        <form id="login-form">
+            <div class="form-group">
+                <label>E-mail cadastrado</label>
+                <input type="email" id="login-email" placeholder="seu@email.com" required>
+            </div>
+            <div class="form-group">
+                <label>Senha</label>
+                <input type="password" id="login-pass" placeholder="••••••••" required>
+            </div>
+            
+            <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 1rem;">
+                <p style="font-size: 0.8rem; color: var(--text-muted); text-align: center;">Selecione como deseja entrar:</p>
+                <button type="button" onclick="doLogin('Aluno')" class="btn btn-primary" style="width: 100%;">Entrar como Aluno</button>
+                <button type="button" onclick="doLogin('Psicologo')" class="btn btn-outline" style="width: 100%;">Entrar como Psicólogo</button>
+                <button type="button" onclick="doLogin('Admin')" class="btn btn-outline" style="width: 100%; border-style: dashed;">Portal da Coordenação</button>
+            </div>
+        </form>
+
+        <p style="text-align: center; margin-top: 2rem; font-size: 0.85rem; color: var(--text-muted);">
+            O acesso é restrito. Se você não possui credenciais, <br> entre em contato com a <strong>Coordenação Escolar</strong>.
+        </p>
+    </div>
+
+    <script>
+        function doLogin(type) {
+            const email = document.getElementById('login-email').value;
+            const pass = document.getElementById('login-pass').value;
+
+            if (!email || !pass) {
+                alert('Por favor, preencha suas credenciais fornecidas pela escola.');
+                return;
+            }
+
+            const role = type === 'Psicologo' ? 'Psicólogo' : type;
+            const session = NeuroLink.authenticate(email, pass, role);
+
+            if (!session) {
+                alert('E-mail ou senha incorretos para este tipo de acesso. Verifique com a coordenação.');
+                return;
+            }
+
+            if (type === 'Aluno') window.location.href = 'dashboard-aluno.html';
+            else if (type === 'Psicologo') window.location.href = 'painel-psicologo.html';
+            else if (type === 'Admin') window.location.href = 'admin.html';
+        }
+    </script>
+</body>
+</html>
